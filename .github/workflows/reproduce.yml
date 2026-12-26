@@ -1,0 +1,32 @@
+# A red job means the bug reproduced: only the step whose name starts with "Expected" fails.
+name: reproduce
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the pinned versions
+        run: npm ci
+
+      - name: Control, without a delay noisy.ts is dropped
+        run: |
+          npx rolldown -c
+          cat dist/index.js
+          ! grep "console.log('noisy')\|console.log(\"noisy\")" dist/index.js
+
+      - name: Expected, with a delay noisy.ts is dropped too
+        run: |
+          SLOW=1 npx rolldown -c
+          cat dist/index.js
+          ! grep "console.log('noisy')\|console.log(\"noisy\")" dist/index.js
